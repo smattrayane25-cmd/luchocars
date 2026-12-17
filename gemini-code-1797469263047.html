@@ -1,0 +1,1722 @@
+<!DOCTYPE html>
+<html lang="fr" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>LuchoCars</title>
+
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="LuchoCars" />
+  <meta name="theme-color" content="#090710" />
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&family=JetBrains+Mono:wght@700&display=swap" rel="stylesheet">
+
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      background: radial-gradient(circle at top, #1f1135 0%, #090710 55%);
+      color: #f8fafc;
+      padding-top: env(safe-area-inset-top);
+      padding-bottom: calc(env(safe-area-inset-bottom) + 82px);
+      -webkit-tap-highlight-color: transparent;
+    }
+    .font-plate { font-family: 'JetBrains Mono', monospace; }
+    .plate-box {
+      background: linear-gradient(180deg, #ffffff 0%, #e2e8f0 100%);
+      color: #090710;
+      border: 2px solid #1e293b;
+      box-shadow: 0 3px 10px rgba(0,0,0,0.45);
+    }
+    .gta-card {
+      background: linear-gradient(145deg, rgba(255,255,255,0.05) 0%, rgba(18,14,29,0.92) 100%);
+      border: 1px solid rgba(255,255,255,0.1);
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Modale Onboarding : Choix du Pseudonyme Unique -->
+  <div id="onboarding-modal" class="fixed inset-0 z-50 bg-[#090710]/95 backdrop-blur-md hidden flex items-center justify-center p-4">
+    <div class="bg-[#141022] border border-pink-500/30 w-full max-w-md rounded-3xl p-6 space-y-5 shadow-2xl">
+      <div class="flex items-center gap-3">
+        <div class="w-11 h-11 rounded-2xl bg-gradient-to-tr from-pink-500 via-rose-500 to-amber-400 flex items-center justify-center font-black text-base text-white shadow-lg">
+          LC
+        </div>
+        <div>
+          <h2 class="font-black text-lg text-white">Bienvenue sur LuchoCars</h2>
+          <p class="text-xs text-zinc-400">Choisis ton pseudonyme unique pour le crew</p>
+        </div>
+      </div>
+
+      <div class="space-y-2">
+        <label class="block text-xs font-bold uppercase tracking-wider text-amber-300">Ton Pseudonyme Unique *</label>
+        <div class="flex items-center bg-black/50 border border-white/15 rounded-2xl px-3.5 py-2.5 focus-within:border-pink-500">
+          <span class="font-plate text-pink-400 font-bold text-base mr-1">@</span>
+          <input id="onboarding-handle" type="text" maxlength="16" oninput="previewHandleTag(this.value)" placeholder="ex: lucho" class="flex-1 bg-transparent font-plate text-base font-bold text-white lowercase focus:outline-none" />
+          <span id="onboarding-tag-preview" class="font-plate text-xs text-zinc-400">#0000</span>
+        </div>
+        <p class="text-[11px] text-zinc-400">
+          3 à 16 caractères (lettres, chiffres, <code class="text-zinc-200">_</code>). Un tag unique <code class="text-amber-300">#XXXX</code> est généré automatiquement pour éviter tout doublon.
+        </p>
+        <p id="onboarding-error" class="text-xs text-rose-400 hidden"></p>
+      </div>
+
+      <button onclick="confirmOnboardingHandle()" class="w-full py-3 rounded-2xl bg-gradient-to-r from-pink-600 via-rose-500 to-amber-500 font-extrabold text-sm text-white shadow-lg shadow-pink-600/30">
+        Valider mon @pseudo unique
+      </button>
+    </div>
+  </div>
+
+  <!-- Header -->
+  <header class="sticky top-0 z-30 bg-[#090710]/90 backdrop-blur-md border-b border-white/10 px-4 py-3">
+    <div class="max-w-xl mx-auto flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-9 h-9 shrink-0 rounded-xl bg-gradient-to-tr from-pink-500 via-rose-500 to-amber-400 flex items-center justify-center font-black text-sm text-white shadow-lg shadow-pink-500/30">
+          LC
+        </div>
+        <div class="min-w-0">
+          <h1 class="font-black text-lg tracking-tight bg-gradient-to-r from-pink-400 via-rose-400 to-amber-300 bg-clip-text text-transparent truncate">
+            LuchoCars
+          </h1>
+          <p id="header-handle" class="text-[10px] font-plate text-zinc-400 truncate">@pseudo#0000</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-1.5 shrink-0">
+        <div class="px-2.5 py-1 rounded-full bg-amber-500/15 border border-amber-400/30 text-amber-300 text-xs font-extrabold">
+          ⚡ <span id="header-score">0</span> pts
+        </div>
+        <button onclick="openSyncModal()" id="sync-status-btn" class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-full bg-white/5 border border-white/10 text-xs font-semibold text-zinc-200 hover:bg-white/10">
+          <span id="sync-dot" class="w-2 h-2 rounded-full bg-amber-400"></span>
+          <span>Live</span>
+        </button>
+        <button onclick="openApiModal()" id="api-status-btn" class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-full bg-white/5 border border-white/10 text-xs font-semibold text-zinc-200 hover:bg-white/10">
+          <span id="api-dot" class="w-2 h-2 rounded-full bg-emerald-400"></span>
+          <span>API</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ONGLET 1 : SCANNER -->
+  <main id="tab-scanner" class="flex-1 max-w-xl w-full mx-auto px-4 py-5 space-y-4">
+    <div class="gta-card rounded-3xl p-5 text-center space-y-4">
+      <div class="space-y-1">
+        <h2 class="font-extrabold text-lg text-white">Scanner une voiture</h2>
+        <p class="text-xs text-zinc-400">Détection auto du modèle, série, année, plaque, drapeau et prix · Score de rareté calculé en direct.</p>
+      </div>
+
+      <div class="grid grid-cols-2 gap-3">
+        <label class="flex flex-col items-center justify-center gap-2 py-4 px-3 rounded-2xl bg-gradient-to-r from-pink-600 to-rose-600 text-white font-bold text-sm shadow-lg shadow-pink-600/30 cursor-pointer active:scale-95 transition">
+          <span class="text-2xl">📸</span>
+          <span>Prendre Photo</span>
+          <input type="file" accept="image/*" capture="environment" class="hidden" onchange="onSelectPhoto(event)" />
+        </label>
+
+        <label class="flex flex-col items-center justify-center gap-2 py-4 px-3 rounded-2xl bg-white/10 border border-white/15 text-white font-bold text-sm cursor-pointer active:scale-95 transition">
+          <span class="text-2xl">🖼️</span>
+          <span>Galerie</span>
+          <input type="file" accept="image/*" class="hidden" onchange="onSelectPhoto(event)" />
+        </label>
+      </div>
+    </div>
+
+    <!-- Zone résultat / formulaire -->
+    <div id="scan-card" class="hidden rounded-3xl bg-[#120e1d] border border-white/10 p-4 space-y-4 shadow-2xl">
+      <div class="relative rounded-2xl overflow-hidden bg-black aspect-video">
+        <img id="scan-preview" src="" class="w-full h-full object-cover" />
+        <button onclick="resetScan()" class="absolute top-2.5 right-2.5 px-3 py-1 rounded-full bg-black/75 text-xs font-semibold text-white border border-white/15">
+          ✕ Autre photo
+        </button>
+        <div id="scan-loader" class="hidden absolute inset-0 bg-black/75 backdrop-blur-sm flex flex-col items-center justify-center gap-2">
+          <div class="w-8 h-8 border-4 border-pink-500 border-t-transparent rounded-full animate-spin"></div>
+          <span class="text-xs font-bold text-pink-300">Analyse IA en cours...</span>
+        </div>
+      </div>
+
+      <!-- Bannière d'erreur détaillée -->
+      <div id="scan-error" class="hidden rounded-2xl bg-rose-950/80 border border-rose-500/40 p-3 space-y-2">
+        <div class="flex items-start justify-between gap-2">
+          <p id="scan-error-text" class="text-xs text-rose-200 leading-relaxed break-words"></p>
+          <button type="button" onclick="openApiModal()" class="shrink-0 px-3 py-1.5 rounded-full bg-rose-500 text-white text-xs font-bold">
+            Clé API
+          </button>
+        </div>
+        <button type="button" onclick="retryScan()" class="w-full py-1.5 rounded-xl bg-white/10 hover:bg-white/15 text-xs font-semibold text-white">
+          🔄 Relancer le scan IA
+        </button>
+      </div>
+
+      <form onsubmit="saveVehicle(event)" class="space-y-3.5">
+        <div>
+          <div class="flex items-center justify-between gap-2 mb-1.5">
+            <label class="text-[11px] font-bold uppercase tracking-wider text-amber-400">
+              Plaque d'immatriculation * <span id="live-plate-flag" class="text-sm ml-1">🇲🇦</span>
+            </label>
+            <div class="flex flex-wrap gap-1 text-[11px]">
+              <button type="button" onclick="insertLetter('أ')" class="px-1.5 py-0.5 rounded bg-white/10 font-bold">أ</button>
+              <button type="button" onclick="insertLetter('ب')" class="px-1.5 py-0.5 rounded bg-white/10 font-bold">ب</button>
+              <button type="button" onclick="insertLetter('ج')" class="px-1.5 py-0.5 rounded bg-white/10 font-bold">ج</button>
+              <button type="button" onclick="insertLetter('د')" class="px-1.5 py-0.5 rounded bg-white/10 font-bold">د</button>
+              <button type="button" onclick="insertLetter('هـ')" class="px-1.5 py-0.5 rounded bg-white/10 font-bold">هـ</button>
+              <button type="button" onclick="insertLetter('و')" class="px-1.5 py-0.5 rounded bg-white/10 font-bold">و</button>
+              <button type="button" onclick="insertLetter('ط')" class="px-1.5 py-0.5 rounded bg-white/10 font-bold">ط</button>
+              <button type="button" onclick="insertLetter('ك')" class="px-1.5 py-0.5 rounded bg-white/10 font-bold">ك</button>
+              <button type="button" onclick="insertLetter('م')" class="px-1.5 py-0.5 rounded bg-white/10 font-bold">م</button>
+              <button type="button" onclick="insertLetter('ن')" class="px-1.5 py-0.5 rounded bg-white/10 font-bold">ن</button>
+              <button type="button" onclick="insertLetter('ي')" class="px-1.5 py-0.5 rounded bg-white/10 font-bold">ي</button>
+            </div>
+          </div>
+          <input id="f-plate" type="text" required oninput="onPlateManualInput()" placeholder="Ex: 34000 | ب | 15 ou AB-123-CD" class="plate-box font-plate w-full rounded-xl px-3 py-2.5 text-center text-base font-bold uppercase focus:outline-none focus:ring-2 focus:ring-pink-500" />
+        </div>
+
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label class="block text-xs text-zinc-400 mb-1">Pays de la plaque</label>
+            <select id="f-country" onchange="onCountryManualSelect()" class="w-full bg-[#1a1429] border border-white/10 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-pink-500">
+              <option value="AUTO">🌐 Auto (détection plaque)</option>
+              <option value="MA">🇲🇦 Maroc</option>
+              <option value="FR">🇫🇷 France</option>
+              <option value="DE">🇩🇪 Allemagne</option>
+              <option value="ES">🇪🇸 Espagne</option>
+              <option value="GB">🇬🇧 Royaume-Uni</option>
+              <option value="BE">🇧🇪 Belgique</option>
+              <option value="IT">🇮🇹 Italie</option>
+              <option value="CH">🇨🇭 Suisse</option>
+              <option value="AE">🇦🇪 Émirats arabes unis</option>
+              <option value="US">🇺🇸 États-Unis</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs text-amber-300 font-semibold mb-1">Plaque rare / unique ?</label>
+            <select id="f-plate-rarity" onchange="refreshLivePreview()" class="w-full bg-[#1a1429] border border-amber-400/30 rounded-xl px-3 py-2 text-sm text-amber-200 focus:outline-none focus:border-amber-400">
+              <option value="auto">Auto (détection plaque)</option>
+              <option value="standard">Plaque standard</option>
+              <option value="rare">Plaque rare / série spéciale</option>
+              <option value="unique">Plaque unique / 1-of-1 / VIP</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label class="block text-xs text-zinc-400 mb-1">Marque *</label>
+            <input id="f-brand" type="text" required oninput="refreshLivePreview()" placeholder="Ex: Porsche" class="w-full bg-white/5 border border-white/10 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-pink-500" />
+          </div>
+          <div>
+            <label class="block text-xs text-zinc-400 mb-1">Modèle *</label>
+            <input id="f-model" type="text" required oninput="refreshLivePreview()" placeholder="Ex: 911 GT3 RS" class="w-full bg-white/5 border border-white/10 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-pink-500" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label class="block text-xs text-zinc-400 mb-1">Série / Génération</label>
+            <input id="f-series" type="text" oninput="refreshLivePreview()" placeholder="Ex: 992 / 1 of 1" class="w-full bg-white/5 border border-white/10 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-pink-500" />
+          </div>
+          <div>
+            <label class="block text-xs text-zinc-400 mb-1">Année</label>
+            <input id="f-year" type="text" oninput="refreshLivePreview()" placeholder="Ex: 2024" class="w-full bg-white/5 border border-white/10 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-pink-500" />
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs text-emerald-400 font-semibold mb-1">Fourchette de prix (DH)</label>
+          <input id="f-price" type="text" oninput="refreshLivePreview()" placeholder="Ex: 2 800 000 DH" class="w-full bg-emerald-950/30 border border-emerald-500/30 rounded-xl px-3 py-2 text-sm font-bold text-emerald-300 focus:outline-none focus:border-emerald-400" />
+        </div>
+
+        <!-- Aperçu points de rareté -->
+        <div class="rounded-2xl bg-white/[0.04] border border-white/10 px-3.5 py-2.5 flex items-center justify-between">
+          <div class="space-y-0.5">
+            <span id="live-rarity-badge" class="inline-block text-[10px] font-black uppercase px-2 py-0.5 rounded bg-zinc-700 text-white">Commun</span>
+            <p id="live-rarity-reason" class="text-[11px] text-zinc-400">Renseigne les infos pour estimer le score.</p>
+          </div>
+          <div class="text-right">
+            <span id="live-rarity-points" class="text-base font-black text-amber-300">+0 pts</span>
+          </div>
+        </div>
+
+        <button type="submit" class="w-full py-3 rounded-2xl bg-gradient-to-r from-pink-600 via-rose-500 to-amber-500 font-extrabold text-sm text-white shadow-lg shadow-pink-600/25">
+          Enregistrer dans Mes Voitures
+        </button>
+      </form>
+    </div>
+  </main>
+
+  <!-- ONGLET 2 : MES VOITURES -->
+  <main id="tab-garage" class="hidden flex-1 max-w-xl w-full mx-auto px-4 py-5 space-y-4">
+    <!-- Carte Profil & Visibilité Privé / Public -->
+    <div class="gta-card rounded-3xl p-4 space-y-3">
+      <div class="flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2 min-w-0">
+          <button onclick="openOnboardingModal()" title="Modifier mon @pseudo unique" class="font-plate font-black text-sm text-pink-300 bg-pink-500/15 border border-pink-400/30 px-2.5 py-1 rounded-xl truncate hover:bg-pink-500/25">
+            <span id="profile-handle-display">@pseudo#0000</span> ✎
+          </button>
+          <span id="profile-rank-pill" class="text-[10px] font-black uppercase px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-400/30 shrink-0">
+            Rookie
+          </span>
+        </div>
+
+        <button onclick="togglePrivacy()" id="privacy-toggle-btn" class="px-3 py-1.5 rounded-full text-xs font-extrabold border transition shrink-0">
+          🌍 Public
+        </button>
+      </div>
+
+      <div class="grid grid-cols-3 gap-2 text-center">
+        <div class="rounded-2xl bg-black/35 border border-white/10 p-2.5">
+          <div class="text-[10px] text-zinc-400 uppercase">Score Rareté</div>
+          <div id="garage-score" class="text-base font-black text-amber-300">0</div>
+        </div>
+        <div class="rounded-2xl bg-black/35 border border-white/10 p-2.5">
+          <div class="text-[10px] text-zinc-400 uppercase">Voitures</div>
+          <div id="garage-count" class="text-base font-black text-white">0</div>
+        </div>
+        <div class="rounded-2xl bg-black/35 border border-white/10 p-2.5">
+          <div class="text-[10px] text-zinc-400 uppercase">Plaques Rares</div>
+          <div id="garage-rare-plates" class="text-base font-black text-pink-400">0</div>
+        </div>
+      </div>
+
+      <div id="privacy-notice" class="text-[11px] text-zinc-400 flex items-center justify-between gap-2 pt-0.5">
+        <span id="privacy-desc">Synchronisation temps réel active avec tes amis.</span>
+        <button onclick="syncNow(true)" class="text-emerald-400 font-bold shrink-0 hover:underline">
+          🔄 Sync Live
+        </button>
+      </div>
+
+      <!-- Export / Import JSON -->
+      <div class="grid grid-cols-2 gap-2 pt-1">
+        <button onclick="exportGarageJson()" class="py-2 px-3 rounded-xl bg-white/10 hover:bg-white/15 border border-white/10 text-xs font-bold text-white flex items-center justify-center gap-1.5">
+          <span>⬇️</span>
+          <span>Exporter JSON</span>
+        </button>
+        <label class="py-2 px-3 rounded-xl bg-white/10 hover:bg-white/15 border border-white/10 text-xs font-bold text-white flex items-center justify-center gap-1.5 cursor-pointer">
+          <span>⬆️</span>
+          <span>Importer JSON</span>
+          <input type="file" accept=".json,application/json" class="hidden" onchange="importGarageJson(event, 'garage')" />
+        </label>
+      </div>
+    </div>
+
+    <div class="flex items-center justify-between gap-2">
+      <h2 class="font-black text-base text-white">Collection</h2>
+      <input id="search-garage" type="text" oninput="renderGarage()" placeholder="Rechercher..." class="w-44 bg-white/5 border border-white/10 rounded-xl px-3 py-1.5 text-xs text-white focus:outline-none focus:border-pink-500" />
+    </div>
+    <div id="garage-list" class="space-y-3"></div>
+  </main>
+
+  <!-- ONGLET 3 : AMIS & CLASSEMENT -->
+  <main id="tab-friends" class="hidden flex-1 max-w-xl w-full mx-auto px-4 py-5 space-y-4">
+    <!-- Ajouter un ami par @pseudo unique -->
+    <div class="gta-card rounded-3xl p-4 space-y-3">
+      <div class="flex items-center justify-between gap-2">
+        <h2 class="font-extrabold text-base text-white">Ajouter un ami</h2>
+        <div class="flex items-center gap-1.5">
+          <button onclick="copyMyHandle()" class="px-2.5 py-1 rounded-xl bg-white/10 text-[11px] font-bold text-amber-300">
+            📋 Mon @pseudo
+          </button>
+          <label class="px-2.5 py-1 rounded-xl bg-white/10 text-[11px] font-bold text-cyan-300 cursor-pointer">
+            ⬆️ JSON Ami
+            <input type="file" accept=".json,application/json" class="hidden" onchange="importGarageJson(event, 'friend')" />
+          </label>
+        </div>
+      </div>
+      <p class="text-xs text-zinc-400">
+        Entre le <strong>@pseudo#XXXX</strong> d'un ami : son garage et son score se synchronisent automatiquement en temps réel.
+      </p>
+      <div class="flex gap-2">
+        <input id="friend-code-input" type="text" placeholder="@pseudo#1234" class="flex-1 bg-black/40 border border-white/15 rounded-xl px-3 py-2 text-xs text-white font-plate focus:outline-none focus:border-pink-500" />
+        <button onclick="addFriendFromInput()" class="px-4 py-2 rounded-xl bg-gradient-to-r from-pink-600 to-rose-600 text-xs font-extrabold text-white">
+          + Ajouter
+        </button>
+      </div>
+      <p id="friend-feedback" class="text-xs hidden"></p>
+    </div>
+
+    <!-- Classement Amical (Score & Rareté) -->
+    <div class="gta-card rounded-3xl p-4 space-y-3">
+      <div class="flex items-center justify-between">
+        <h3 class="font-extrabold text-base text-white">🏆 Classement Rareté</h3>
+        <span id="live-sync-label" class="text-[11px] text-zinc-400">Temps réel actif</span>
+      </div>
+      <div id="leaderboard-list" class="space-y-2.5"></div>
+    </div>
+
+    <!-- Garage d'un ami sélectionné -->
+    <div id="friend-garage-panel" class="hidden rounded-3xl bg-[#120e1d] border border-pink-500/30 p-4 space-y-3">
+      <div class="flex items-center justify-between">
+        <div>
+          <span class="text-[10px] font-bold uppercase text-pink-400">Garage visité (temps réel)</span>
+          <h3 id="friend-garage-title" class="font-black text-base text-white font-plate"></h3>
+        </div>
+        <button onclick="closeFriendGarage()" class="px-2.5 py-1 rounded-full bg-white/10 text-xs font-semibold text-zinc-300">
+          ✕ Fermer
+        </button>
+      </div>
+      <div id="friend-garage-content" class="space-y-2.5"></div>
+    </div>
+  </main>
+
+  <!-- Barre de navigation basse (3 onglets) -->
+  <nav class="fixed bottom-0 inset-x-0 z-30 bg-[#090710]/95 backdrop-blur-md border-t border-white/10 pb-[env(safe-area-inset-bottom)]">
+    <div class="max-w-xl mx-auto grid grid-cols-3">
+      <button onclick="switchTab('scanner')" id="nav-scanner" class="py-3 flex flex-col items-center gap-1 text-pink-500 font-bold text-xs">
+        <span class="text-lg">📷</span>
+        <span>Scanner</span>
+      </button>
+      <button onclick="switchTab('garage')" id="nav-garage" class="py-3 flex flex-col items-center gap-1 text-zinc-400 font-bold text-xs">
+        <span class="text-lg">🚘</span>
+        <span>Garage</span>
+      </button>
+      <button onclick="switchTab('friends')" id="nav-friends" class="py-3 flex flex-col items-center gap-1 text-zinc-400 font-bold text-xs">
+        <span class="text-lg">🏆</span>
+        <span>Amis & Top</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- Modale Configuration Sync Temps Réel (Supabase) -->
+  <div id="sync-modal" class="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm hidden flex items-center justify-center p-4">
+    <div class="bg-[#141022] border border-white/15 w-full max-w-md rounded-3xl p-5 space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="font-extrabold text-base text-white">Synchronisation Temps Réel</h3>
+        <button onclick="closeSyncModal()" class="text-zinc-400 hover:text-white">✕</button>
+      </div>
+      <p class="text-xs text-zinc-400 leading-relaxed">
+        Ta configuration Supabase est préremplie. Tu peux tester ou mettre à jour l'URL et la clé publique ici.
+      </p>
+      <div class="space-y-2.5">
+        <div>
+          <label class="block text-xs text-zinc-400 mb-1">Supabase Project URL</label>
+          <input id="sync-url-input" type="text" placeholder="https://xxxx.supabase.co" class="w-full bg-black/50 border border-white/15 rounded-xl px-3.5 py-2 text-xs font-plate text-white focus:outline-none focus:border-pink-500" />
+        </div>
+        <div>
+          <label class="block text-xs text-zinc-400 mb-1">Supabase Publishable / Anon Key</label>
+          <input id="sync-key-input" type="text" placeholder="sb_publishable_..." class="w-full bg-black/50 border border-white/15 rounded-xl px-3.5 py-2 text-xs font-plate text-white focus:outline-none focus:border-pink-500" />
+        </div>
+      </div>
+      <button onclick="saveSyncConfig()" class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 font-bold text-sm text-white">
+        Enregistrer & Synchroniser
+      </button>
+      <p id="sync-test-msg" class="text-xs hidden break-words"></p>
+    </div>
+  </div>
+
+  <!-- Modale Clé API -->
+  <div id="api-modal" class="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm hidden flex items-center justify-center p-4">
+    <div class="bg-[#141022] border border-white/15 w-full max-w-md rounded-3xl p-5 space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="font-extrabold text-base text-white">Clé API Gemini</h3>
+        <button onclick="closeApiModal()" class="text-zinc-400 hover:text-white">✕</button>
+      </div>
+      <p class="text-xs text-zinc-400 leading-relaxed">
+        Ta clé API est préconfigurée dans l'application. Tu peux la tester ou la mettre à jour ici.
+      </p>
+      <input id="api-key-input" type="text" placeholder="AQ.... ou AIzaSy..." class="w-full bg-black/50 border border-white/15 rounded-xl px-3.5 py-2.5 text-sm font-plate text-white focus:outline-none focus:border-pink-500" />
+      <button onclick="saveApiKey()" class="w-full py-2.5 rounded-xl bg-pink-600 hover:bg-pink-500 font-bold text-sm text-white">
+        Enregistrer & Tester
+      </button>
+      <p id="api-test-msg" class="text-xs hidden break-words"></p>
+    </div>
+  </div>
+
+  <script>
+    const DEFAULT_API_KEY = 'AQ.Ab8RN6KiKN5Hl_Sm5vF5CNjyASCdd0xKn11v7Xx_xpfo9lM1dQ';
+    const DEFAULT_SUPABASE_URL = 'https://yhqhpyhtgzrfnvrtqsrn.supabase.co';
+    const DEFAULT_SUPABASE_ANON_KEY = 'sb_publishable_pIQN58ffhXNQLSdVbFIa-w_-PzeSf3g';
+
+    const KEY_STORAGE = 'luchocars_gemini_api_key';
+    const CARS_STORAGE = 'luchocars_garage_v3';
+    const PROFILE_STORAGE = 'luchocars_profile_v2';
+    const FRIENDS_STORAGE = 'luchocars_friends_v2';
+    const SYNC_CONFIG_STORAGE = 'luchocars_supabase_cfg_v2';
+
+    const COUNTRY_META = {
+      MA: { flag: '🇲🇦', name: 'Maroc' },
+      FR: { flag: '🇫🇷', name: 'France' },
+      DE: { flag: '🇩🇪', name: 'Allemagne' },
+      ES: { flag: '🇪🇸', name: 'Espagne' },
+      GB: { flag: '🇬🇧', name: 'Royaume-Uni' },
+      BE: { flag: '🇧🇪', name: 'Belgique' },
+      IT: { flag: '🇮🇹', name: 'Italie' },
+      CH: { flag: '🇨🇭', name: 'Suisse' },
+      AE: { flag: '🇦🇪', name: 'Émirats' },
+      US: { flag: '🇺🇸', name: 'États-Unis' }
+    };
+
+    function sanitizeSupabaseUrl(rawUrl) {
+      return (rawUrl || '')
+        .trim()
+        .replace(/\/rest\/v1\/?$/i, '')
+        .replace(/\/+$/, '');
+    }
+
+    let garage = JSON.parse(localStorage.getItem(CARS_STORAGE) || '[]');
+    let profile = JSON.parse(localStorage.getItem(PROFILE_STORAGE) || 'null');
+    let friends = JSON.parse(localStorage.getItem(FRIENDS_STORAGE) || '[]');
+    let savedSync = JSON.parse(localStorage.getItem(SYNC_CONFIG_STORAGE) || 'null');
+    let syncConfig = {
+      url: sanitizeSupabaseUrl((savedSync && savedSync.url) || DEFAULT_SUPABASE_URL),
+      anonKey: ((savedSync && savedSync.anonKey) || DEFAULT_SUPABASE_ANON_KEY).trim()
+    };
+
+    let currentPhotoBase64 = '';
+    let countryOverrideManual = false;
+    let pendingTagNumber = Math.floor(1000 + Math.random() * 9000);
+    let activeFriendGarageId = null;
+    let realtimeSocket = null;
+    let pollTimer = null;
+
+    // --- PAYS & DRAPEAU DE LA PLAQUE ---
+    function detectPlateCountry(plateStr, hintCountry = '') {
+      const explicit = (hintCountry || '').toUpperCase().replace(/[^A-Z]/g, '');
+      if (COUNTRY_META[explicit]) return explicit;
+
+      const clean = (plateStr || '').trim().toUpperCase();
+      if (!clean) return 'MA';
+
+      if (/[\u0621-\u064A]/.test(clean)) return 'MA';
+      if (/^\d{1,5}\s*\|\s*\d{1,2}\s*\|\s*\d{1,2}$/.test(clean)) return 'MA';
+      if (/^[A-HJ-NP-TV-Z]{2}[-\s]?\d{3}[-\s]?[A-HJ-NP-TV-Z]{2}$/.test(clean) || /^\d{1,4}\s*[A-Z]{2,3}\s*(75|13|69|59|33|31|44|67|06|92|93|94|78|91|95|2A|2B|[0-8]\d|9[0-5])$/.test(clean)) {
+        return 'FR';
+      }
+      if (/^[A-ZÄÖÜ]{1,3}[-\s][A-Z]{1,2}\s?\d{1,4}[EH]?$/.test(clean)) {
+        return 'DE';
+      }
+      if (/^\d{4}\s?[BCDFGHJKLMNPRSTVWXYZ]{3}$/.test(clean)) {
+        return 'ES';
+      }
+      if (/^[A-Z]{2}\d{2}\s?[A-Z]{3}$/.test(clean)) {
+        return 'GB';
+      }
+      if (/^(AG|AI|AR|BE|BL|BS|FR|GE|GL|GR|JU|LU|NE|NW|OW|SG|SH|SO|SZ|TG|TI|UR|VD|VS|ZG|ZH)\s?\d{1,6}$/.test(clean)) {
+        return 'CH';
+      }
+      if (/^1-[A-Z]{3}-\d{3}$/.test(clean)) {
+        return 'BE';
+      }
+      if (/^[A-Z]{2}\s?\d{3}\s?[A-Z]{2}$/.test(clean)) {
+        return 'IT';
+      }
+
+      return 'MA';
+    }
+
+    function getPlateFlagBadge(car) {
+      const code = detectPlateCountry(car.plate, car.country);
+      const meta = COUNTRY_META[code] || COUNTRY_META.MA;
+      return `<span title="${meta.name}" class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-white/10 text-xs leading-none shrink-0">${meta.flag}</span>`;
+    }
+
+    function updateLivePlateFlag() {
+      const plateVal = document.getElementById('f-plate').value;
+      const selectEl = document.getElementById('f-country');
+      const detectedCode = detectPlateCountry(plateVal, countryOverrideManual && selectEl.value !== 'AUTO' ? selectEl.value : '');
+      const meta = COUNTRY_META[detectedCode] || COUNTRY_META.MA;
+      document.getElementById('live-plate-flag').textContent = meta.flag;
+      document.getElementById('live-plate-flag').title = meta.name;
+      if (!countryOverrideManual) {
+        selectEl.value = 'AUTO';
+      }
+    }
+
+    function onPlateManualInput() {
+      updateLivePlateFlag();
+      refreshLivePreview();
+    }
+
+    function onCountryManualSelect() {
+      const val = document.getElementById('f-country').value;
+      countryOverrideManual = val !== 'AUTO';
+      updateLivePlateFlag();
+    }
+
+    // --- LECTURE PRÉCISE DES LETTRES ARABES ---
+    function normalizeArabicLetter(rawLetter) {
+      if (!rawLetter) return '';
+      const ch = rawLetter.trim().replace(/[\s|–—-]/g, '');
+      const map = {
+        'ا': 'أ',
+        'إ': 'أ',
+        'آ': 'أ',
+        'ه': 'هـ'
+      };
+      return map[ch] || ch;
+    }
+
+    function formatMoroccanPlate(leftNum, letter, rightCode) {
+      const l = (leftNum || '').replace(/\D+/g, '').trim();
+      const c = normalizeArabicLetter(letter);
+      const r = (rightCode || '').replace(/\D+/g, '').trim();
+      if (l && c && r) return `${l} | ${c} | ${r}`;
+      return '';
+    }
+
+    // --- PSEUDONYME UNIQUE (@pseudo#XXXX) ---
+    function normalizeHandleBase(raw) {
+      return (raw || '')
+        .toLowerCase()
+        .replace(/^@+/, '')
+        .split('#')[0]
+        .replace(/[^a-z0-9_]/g, '')
+        .slice(0, 16);
+    }
+
+    function formatFullHandle(base, tag) {
+      return `@${base}#${tag}`;
+    }
+
+    function isHandleTakenLocally(fullHandle) {
+      const target = fullHandle.toLowerCase();
+      if (profile && profile.fullHandle && profile.fullHandle.toLowerCase() === target) return false;
+      return friends.some(f => (f.fullHandle || '').toLowerCase() === target);
+    }
+
+    function generateUniqueHandle(baseInput) {
+      const base = normalizeHandleBase(baseInput);
+      if (base.length < 3) return null;
+      let tag = profile && profile.base === base && profile.tag ? profile.tag : pendingTagNumber;
+      let candidate = formatFullHandle(base, tag);
+      let attempts = 0;
+      while (isHandleTakenLocally(candidate) && attempts < 50) {
+        tag = Math.floor(1000 + Math.random() * 9000);
+        candidate = formatFullHandle(base, tag);
+        attempts++;
+      }
+      return { base, tag, fullHandle: candidate };
+    }
+
+    function previewHandleTag(val) {
+      const clean = normalizeHandleBase(val);
+      const input = document.getElementById('onboarding-handle');
+      if (input.value !== clean) input.value = clean;
+      document.getElementById('onboarding-tag-preview').textContent = `#${pendingTagNumber}`;
+      document.getElementById('onboarding-error').classList.add('hidden');
+    }
+
+    function openOnboardingModal() {
+      const modal = document.getElementById('onboarding-modal');
+      const input = document.getElementById('onboarding-handle');
+      if (profile && profile.base) {
+        input.value = profile.base;
+        pendingTagNumber = profile.tag || pendingTagNumber;
+      } else {
+        input.value = '';
+      }
+      document.getElementById('onboarding-tag-preview').textContent = `#${pendingTagNumber}`;
+      document.getElementById('onboarding-error').classList.add('hidden');
+      modal.classList.remove('hidden');
+    }
+
+    function confirmOnboardingHandle() {
+      const raw = document.getElementById('onboarding-handle').value;
+      const err = document.getElementById('onboarding-error');
+      const generated = generateUniqueHandle(raw);
+
+      if (!generated) {
+        err.classList.remove('hidden');
+        err.textContent = '⚠️ Entre un pseudonyme d’au moins 3 caractères (lettres, chiffres ou _).';
+        return;
+      }
+
+      if (isHandleTakenLocally(generated.fullHandle)) {
+        err.classList.remove('hidden');
+        err.textContent = `⚠️ Le pseudonyme ${generated.fullHandle} est déjà pris.`;
+        return;
+      }
+
+      profile = {
+        id: (profile && profile.id) || ('usr-' + Date.now().toString(36)),
+        base: generated.base,
+        tag: generated.tag,
+        fullHandle: generated.fullHandle,
+        isPublic: profile ? profile.isPublic !== false : true
+      };
+      localStorage.setItem(PROFILE_STORAGE, JSON.stringify(profile));
+      document.getElementById('onboarding-modal').classList.add('hidden');
+      updateProfileUI();
+      renderLeaderboard();
+      syncNow(false);
+    }
+
+    function ensureProfileInitialized() {
+      if (!profile || !profile.fullHandle) {
+        openOnboardingModal();
+      } else {
+        updateProfileUI();
+      }
+    }
+
+    // --- API GEMINI ---
+    function initApiKeyFromUrlOrDefault() {
+      const params = new URLSearchParams(window.location.search);
+      const urlKey = (params.get('key') || '').trim();
+      if (urlKey.length > 15) {
+        localStorage.setItem(KEY_STORAGE, urlKey);
+        window.history.replaceState({}, document.title, window.location.pathname);
+      } else if (!localStorage.getItem(KEY_STORAGE) && DEFAULT_API_KEY.trim().length > 15) {
+        localStorage.setItem(KEY_STORAGE, DEFAULT_API_KEY.trim());
+      }
+    }
+
+    function getActiveApiKey() {
+      return (localStorage.getItem(KEY_STORAGE) || DEFAULT_API_KEY || '').trim();
+    }
+
+    function isValidKeyFormat(key) {
+      return typeof key === 'string' && key.trim().length > 15;
+    }
+
+    function updateApiBadge() {
+      const key = getActiveApiKey();
+      const dot = document.getElementById('api-dot');
+      dot.className = isValidKeyFormat(key)
+        ? 'w-2 h-2 rounded-full bg-emerald-400'
+        : 'w-2 h-2 rounded-full bg-red-500';
+    }
+
+    // --- MINIATURE PHOTO POUR SYNC TEMPS RÉEL ---
+    function makeThumbnail(dataUrl, maxW = 200, quality = 0.4) {
+      return new Promise((resolve) => {
+        if (!dataUrl || !dataUrl.startsWith('data:image')) return resolve('');
+        const img = new Image();
+        img.onload = () => {
+          const canvas = document.createElement('canvas');
+          let w = img.width || maxW;
+          let h = img.height || Math.round(maxW * 0.75);
+          if (w > maxW) {
+            h = Math.round((h * maxW) / w);
+            w = maxW;
+          }
+          canvas.width = w;
+          canvas.height = h;
+          canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+          resolve(canvas.toDataURL('image/jpeg', quality));
+        };
+        img.onerror = () => resolve('');
+        img.src = dataUrl;
+      });
+    }
+
+    // --- RARETÉ & SCORE ---
+    function evaluatePlateRarity(plateStr, overrideMode = 'auto') {
+      const clean = (plateStr || '').toUpperCase().trim();
+      if (!clean) return { level: 'standard', bonus: 0, label: 'Plaque absente' };
+
+      if (overrideMode === 'unique') return { level: 'unique', bonus: 140, label: 'Plaque unique / 1-of-1' };
+      if (overrideMode === 'rare') return { level: 'rare', bonus: 75, label: 'Plaque rare' };
+      if (overrideMode === 'standard') return { level: 'standard', bonus: 10, label: 'Plaque standard' };
+
+      const compact = clean.replace(/[\s|\-_.]/g, '');
+      const isOneOfOne = /1OF1|1\/1|UNIQUE|VIP|ROYAL|DIPLOMAT|CD|CC|W18|PROTOTYPE/.test(compact);
+      const isShortOrRepeating = compact.length <= 2 || /^(\d)\1+$/.test(compact) || /^0*\d{1,2}$/.test(compact);
+
+      if (isOneOfOne || isShortOrRepeating) {
+        return { level: 'unique', bonus: 140, label: 'Plaque unique / rare' };
+      }
+
+      const isSpecialCombo = /^(\d{1,3})\D*(\d{1,2})$/.test(compact) || compact.length <= 5;
+      if (isSpecialCombo) {
+        return { level: 'rare', bonus: 75, label: 'Plaque rare' };
+      }
+
+      return { level: 'standard', bonus: 15, label: 'Plaque standard' };
+    }
+
+    function evaluateCarRarity(car) {
+      const brand = (car.brand || '').toLowerCase();
+      const model = (car.model || '').toLowerCase();
+      const series = (car.series || '').toLowerCase();
+      const priceText = (car.price || '').replace(/\s+/g, '');
+      const priceMatch = priceText.match(/(\d[\d\s]*)/);
+      const priceNum = priceMatch ? parseInt(priceMatch[1].replace(/\s/g, ''), 10) : 0;
+
+      let score = 40;
+      const reasons = [];
+
+      const hyperOrExotic = ['bugatti', 'koenigsegg', 'pagani', 'ferrari', 'lamborghini', 'aston martin', 'mclaren', 'rolls-royce', 'bentley', 'gt3 rs', 'gt2 rs', 'f40', 'sf90', 'revuelto', 'svj', 'valkyrie'];
+      const sportOrPremium = ['porsche', 'amg', 'm3', 'm4', 'm5', 'rs6', 'rs7', 'r8', 'supra', 'gt-r', 'gtr', 'mustang', 'corvette', 'defender', 'g63', 'range rover'];
+
+      if (hyperOrExotic.some(k => `${brand} ${model} ${series}`.includes(k))) {
+        score += 150;
+        reasons.push('Exotique / Supercar');
+      } else if (sportOrPremium.some(k => `${brand} ${model} ${series}`.includes(k))) {
+        score += 80;
+        reasons.push('Sportive / Premium');
+      }
+
+      if (series.includes('1/1') || series.includes('1 of 1') || model.includes('1/1')) {
+        score += 160;
+        reasons.push('Série 1/1');
+      }
+
+      if (priceNum >= 5000000) {
+        score += 130;
+        reasons.push('Très haute valeur');
+      } else if (priceNum >= 1500000) {
+        score += 75;
+        reasons.push('Haute valeur');
+      } else if (priceNum >= 600000) {
+        score += 35;
+      }
+
+      const plateInfo = evaluatePlateRarity(car.plate, car.plateRarity || 'auto');
+      score += plateInfo.bonus;
+      if (plateInfo.level !== 'standard') {
+        reasons.push(plateInfo.label);
+      }
+
+      let tier = { name: 'Commun', color: 'bg-zinc-700 text-zinc-200' };
+      if (score >= 340) tier = { name: '1/1 Unique', color: 'bg-gradient-to-r from-amber-400 to-pink-500 text-black' };
+      else if (score >= 230) tier = { name: 'Légendaire', color: 'bg-amber-500/25 text-amber-300 border border-amber-400/40' };
+      else if (score >= 145) tier = { name: 'Épique', color: 'bg-fuchsia-500/25 text-fuchsia-300 border border-fuchsia-400/40' };
+      else if (score >= 85) tier = { name: 'Rare', color: 'bg-cyan-500/20 text-cyan-300 border border-cyan-400/40' };
+
+      return {
+        score,
+        tier,
+        plateInfo,
+        reason: reasons.length ? reasons.join(' · ') : 'Modèle standard'
+      };
+    }
+
+    function computeGarageStats(carsList) {
+      let totalScore = 0;
+      let rarePlates = 0;
+      let highestTierRank = 0;
+      const rankOrder = { 'Commun': 1, 'Rare': 2, 'Épique': 3, 'Légendaire': 4, '1/1 Unique': 5 };
+
+      (carsList || []).forEach(car => {
+        const evalRes = evaluateCarRarity(car);
+        totalScore += evalRes.score;
+        if (evalRes.plateInfo.level !== 'standard') rarePlates += 1;
+        const r = rankOrder[evalRes.tier.name] || 1;
+        if (r > highestTierRank) highestTierRank = r;
+      });
+
+      return {
+        totalScore,
+        count: (carsList || []).length,
+        rarePlates,
+        highestTierRank
+      };
+    }
+
+    function refreshLivePreview() {
+      const draft = {
+        plate: document.getElementById('f-plate').value,
+        brand: document.getElementById('f-brand').value,
+        model: document.getElementById('f-model').value,
+        series: document.getElementById('f-series').value,
+        year: document.getElementById('f-year').value,
+        price: document.getElementById('f-price').value,
+        plateRarity: document.getElementById('f-plate-rarity').value
+      };
+      const evalRes = evaluateCarRarity(draft);
+      const badge = document.getElementById('live-rarity-badge');
+      badge.className = `inline-block text-[10px] font-black uppercase px-2 py-0.5 rounded ${evalRes.tier.color}`;
+      badge.textContent = evalRes.tier.name;
+      document.getElementById('live-rarity-reason').textContent = evalRes.reason;
+      document.getElementById('live-rarity-points').textContent = `+${evalRes.score} pts`;
+    }
+
+    // --- SYNCHRONISATION TEMPS RÉEL (SUPABASE REST + WEBSOCKET REALTIME) ---
+    function isSyncConfigured() {
+      return Boolean(syncConfig && syncConfig.url && syncConfig.anonKey && syncConfig.url.startsWith('https://'));
+    }
+
+    function setSyncIndicator(state, label) {
+      const dot = document.getElementById('sync-dot');
+      const liveLabel = document.getElementById('live-sync-label');
+      if (state === 'live') {
+        dot.className = 'w-2 h-2 rounded-full bg-emerald-400';
+        liveLabel.textContent = label || 'Temps réel actif';
+      } else if (state === 'error') {
+        dot.className = 'w-2 h-2 rounded-full bg-rose-500';
+        liveLabel.textContent = label || 'Erreur sync';
+      } else {
+        dot.className = 'w-2 h-2 rounded-full bg-amber-400';
+        liveLabel.textContent = label || 'Mode local';
+      }
+    }
+
+    function openSyncModal() {
+      document.getElementById('sync-url-input').value = syncConfig.url || '';
+      document.getElementById('sync-key-input').value = syncConfig.anonKey || '';
+      document.getElementById('sync-test-msg').classList.add('hidden');
+      document.getElementById('sync-modal').classList.remove('hidden');
+    }
+
+    function closeSyncModal() {
+      document.getElementById('sync-modal').classList.add('hidden');
+    }
+
+    async function saveSyncConfig() {
+      const url = sanitizeSupabaseUrl(document.getElementById('sync-url-input').value);
+      const anonKey = document.getElementById('sync-key-input').value.trim();
+      const msg = document.getElementById('sync-test-msg');
+      msg.classList.remove('hidden');
+
+      if (!url.startsWith('https://') || anonKey.length < 15) {
+        msg.className = 'text-xs text-rose-400';
+        msg.textContent = '⚠️ Renseigne une URL Supabase valide (https://...) et une clé publique.';
+        return;
+      }
+
+      syncConfig = { url, anonKey };
+      localStorage.setItem(SYNC_CONFIG_STORAGE, JSON.stringify(syncConfig));
+      msg.className = 'text-xs text-amber-300';
+      msg.textContent = 'Connexion à Supabase Realtime...';
+
+      connectRealtimeSocket();
+      const ok = await syncNow(true);
+      if (ok) {
+        msg.className = 'text-xs text-emerald-400 font-semibold';
+        msg.textContent = '✅ Synchronisation en temps réel active !';
+        setTimeout(() => closeSyncModal(), 650);
+      } else {
+        msg.className = 'text-xs text-rose-400';
+        msg.textContent = '⚠️ Vérifie que la table luchocars_profiles et sa politique RLS existent sur Supabase.';
+      }
+    }
+
+    async function publishMyProfileToCloud() {
+      if (!isSyncConfigured() || !profile || !profile.fullHandle) return false;
+      const stats = computeGarageStats(garage);
+      const compactCars = [];
+
+      if (profile.isPublic) {
+        for (const c of garage.slice(0, 12)) {
+          const thumb = await makeThumbnail(c.image, 180, 0.35);
+          compactCars.push({
+            id: c.id,
+            plate: c.plate,
+            country: c.country || detectPlateCountry(c.plate),
+            brand: c.brand,
+            model: c.model,
+            series: c.series,
+            year: c.year,
+            price: c.price,
+            plateRarity: c.plateRarity || 'auto',
+            image: thumb
+          });
+        }
+      }
+
+      const row = {
+        handle: profile.fullHandle.toLowerCase(),
+        is_public: Boolean(profile.isPublic),
+        score: profile.isPublic ? stats.totalScore : 0,
+        rare_plates: profile.isPublic ? stats.rarePlates : 0,
+        cars: profile.isPublic ? compactCars : [],
+        updated_at: new Date().toISOString()
+      };
+
+      const res = await fetch(`${syncConfig.url}/rest/v1/luchocars_profiles?on_conflict=handle`, {
+        method: 'POST',
+        headers: {
+          'apikey': syncConfig.anonKey,
+          'Authorization': `Bearer ${syncConfig.anonKey}`,
+          'Content-Type': 'application/json',
+          'Prefer': 'resolution=merge-duplicates,return=minimal'
+        },
+        body: JSON.stringify(row)
+      });
+
+      return res.ok;
+    }
+
+    function applyCloudRowsToFriends(rows) {
+      if (!Array.isArray(rows)) return;
+      const myHandle = profile && profile.fullHandle ? profile.fullHandle.toLowerCase() : '';
+      let changed = false;
+
+      rows.forEach(row => {
+        const handle = (row.handle || '').toLowerCase();
+        if (!handle || handle === myHandle) return;
+        const idx = friends.findIndex(f => (f.fullHandle || '').toLowerCase() === handle);
+        if (idx >= 0) {
+          friends[idx] = {
+            ...friends[idx],
+            id: handle,
+            fullHandle: handle,
+            isPublic: row.is_public !== false,
+            cars: row.is_public === false ? [] : (Array.isArray(row.cars) ? row.cars : [])
+          };
+          changed = true;
+        }
+      });
+
+      if (changed) {
+        localStorage.setItem(FRIENDS_STORAGE, JSON.stringify(friends));
+        renderLeaderboard();
+        if (activeFriendGarageId) {
+          openFriendGarage(activeFriendGarageId);
+        }
+      }
+    }
+
+    async function fetchFriendsFromCloud() {
+      if (!isSyncConfigured() || friends.length === 0) return false;
+      const handles = friends.map(f => (f.fullHandle || '').toLowerCase()).filter(Boolean);
+      if (handles.length === 0) return false;
+
+      const encodedList = handles.map(h => encodeURIComponent(h)).join(',');
+      const endpoint = `${syncConfig.url}/rest/v1/luchocars_profiles?handle=in.(${encodedList})&select=*`;
+
+      const res = await fetch(endpoint, {
+        headers: {
+          'apikey': syncConfig.anonKey,
+          'Authorization': `Bearer ${syncConfig.anonKey}`
+        }
+      });
+
+      if (!res.ok) return false;
+      const rows = await res.json();
+      applyCloudRowsToFriends(rows);
+      return true;
+    }
+
+    async function syncNow(showAlertOnFail = false) {
+      if (!isSyncConfigured()) {
+        setSyncIndicator('local', 'Mode local');
+        return false;
+      }
+      try {
+        const pushed = await publishMyProfileToCloud();
+        const pulled = await fetchFriendsFromCloud();
+        if (pushed || pulled) {
+          setSyncIndicator('live', 'Temps réel actif');
+          return true;
+        }
+        setSyncIndicator('error', 'Sync à vérifier');
+        if (showAlertOnFail) alert('Vérifie la table luchocars_profiles et la clé Supabase.');
+        return false;
+      } catch (e) {
+        setSyncIndicator('error', 'Hors ligne / erreur');
+        if (showAlertOnFail) alert('Erreur réseau lors de la synchronisation : ' + e.message);
+        return false;
+      }
+    }
+
+    function connectRealtimeSocket() {
+      if (realtimeSocket) {
+        try { realtimeSocket.close(); } catch (e) {}
+        realtimeSocket = null;
+      }
+      if (pollTimer) {
+        clearInterval(pollTimer);
+        pollTimer = null;
+      }
+      if (!isSyncConfigured()) {
+        setSyncIndicator('local', 'Mode local');
+        return;
+      }
+
+      const wsUrl = syncConfig.url.replace(/^https:/i, 'wss:').replace(/^http:/i, 'ws:') +
+        `/realtime/v1/websocket?apikey=${encodeURIComponent(syncConfig.anonKey)}&vsn=1.0.0`;
+
+      try {
+        realtimeSocket = new WebSocket(wsUrl);
+        realtimeSocket.onopen = () => {
+          setSyncIndicator('live', 'Temps réel actif');
+          realtimeSocket.send(JSON.stringify({
+            topic: 'realtime:public:luchocars_profiles',
+            event: 'phx_join',
+            payload: { config: { postgres_changes: [{ event: '*', schema: 'public', table: 'luchocars_profiles' }] } },
+            ref: '1'
+          }));
+        };
+        realtimeSocket.onmessage = (event) => {
+          try {
+            const msg = JSON.parse(event.data);
+            const record = msg?.payload?.data?.record || msg?.payload?.record;
+            if (record && record.handle) {
+              applyCloudRowsToFriends([record]);
+            }
+          } catch (e) {}
+        };
+        realtimeSocket.onclose = () => {
+          setSyncIndicator('local', 'Reconnexion auto...');
+        };
+      } catch (e) {
+        setSyncIndicator('local', 'Repli polling');
+      }
+
+      pollTimer = setInterval(() => {
+        if (isSyncConfigured()) fetchFriendsFromCloud();
+      }, 15000);
+    }
+
+    // --- PROFIL, JSON & AMIS ---
+    function togglePrivacy() {
+      if (!profile) return openOnboardingModal();
+      profile.isPublic = !profile.isPublic;
+      localStorage.setItem(PROFILE_STORAGE, JSON.stringify(profile));
+      updateProfileUI();
+      renderLeaderboard();
+      syncNow(false);
+    }
+
+    function updateProfileUI() {
+      if (!profile) return;
+      document.getElementById('header-handle').textContent = profile.fullHandle;
+      document.getElementById('profile-handle-display').textContent = profile.fullHandle;
+
+      const btn = document.getElementById('privacy-toggle-btn');
+      const desc = document.getElementById('privacy-desc');
+      if (profile.isPublic) {
+        btn.className = 'px-3 py-1.5 rounded-full text-xs font-extrabold border bg-emerald-500/20 text-emerald-300 border-emerald-400/40 shrink-0';
+        btn.textContent = '🌍 Public';
+        desc.textContent = 'Garage visible et synchronisé avec tes amis.';
+      } else {
+        btn.className = 'px-3 py-1.5 rounded-full text-xs font-extrabold border bg-rose-500/20 text-rose-300 border-rose-400/40 shrink-0';
+        btn.textContent = '🔒 Privé';
+        desc.textContent = 'Garage privé : masqué pour les autres.';
+      }
+    }
+
+    function copyMyHandle() {
+      if (!profile || !profile.fullHandle) return openOnboardingModal();
+      navigator.clipboard.writeText(profile.fullHandle).then(() => {
+        alert(`Pseudonyme ${profile.fullHandle} copié !`);
+      }).catch(() => {
+        prompt('Copie ton @pseudo unique :', profile.fullHandle);
+      });
+    }
+
+    function exportGarageJson() {
+      if (!profile || !profile.fullHandle) return openOnboardingModal();
+      const data = {
+        app: 'LuchoCars',
+        exportedAt: new Date().toISOString(),
+        id: profile.id,
+        fullHandle: profile.fullHandle,
+        base: profile.base,
+        tag: profile.tag,
+        isPublic: profile.isPublic,
+        cars: profile.isPublic ? garage : []
+      };
+      const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `luchocars-${profile.base}-${profile.tag}.json`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+
+    function importGarageJson(event, mode = 'garage') {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          const parsed = JSON.parse(e.target.result);
+          const importedCars = Array.isArray(parsed) ? parsed : (Array.isArray(parsed.cars) ? parsed.cars : null);
+          if (!importedCars) throw new Error('Format JSON invalide');
+
+          if (mode === 'friend') {
+            const rawBase = parsed.base || normalizeHandleBase(parsed.fullHandle || parsed.name || file.name.replace(/\.json$/i, '')) || 'ami';
+            const tag = parsed.tag || Math.floor(1000 + Math.random() * 9000);
+            const friendHandle = (parsed.fullHandle || formatFullHandle(rawBase, tag)).toLowerCase();
+
+            if (profile && friendHandle === profile.fullHandle.toLowerCase()) {
+              throw new Error('Tu ne peux pas t’ajouter toi-même comme ami.');
+            }
+
+            upsertFriend({
+              id: friendHandle,
+              fullHandle: friendHandle,
+              isPublic: parsed.isPublic !== false,
+              cars: importedCars
+            });
+            switchTab('friends');
+            openFriendGarage(friendHandle);
+            fetchFriendsFromCloud();
+            alert(`Garage de ${friendHandle} importé avec ${importedCars.length} voiture(s).`);
+          } else {
+            const existingIds = new Set(garage.map(c => c.id));
+            let addedCount = 0;
+            for (const c of importedCars) {
+              const plateVal = (c.plate || '').toString().toUpperCase();
+              const carCopy = {
+                id: existingIds.has(c.id) ? `${c.id}-${Date.now()}-${addedCount}` : (c.id || `imp-${Date.now()}-${addedCount}`),
+                image: c.image || '',
+                plate: plateVal,
+                country: c.country || detectPlateCountry(plateVal),
+                brand: c.brand || '',
+                model: c.model || '',
+                series: c.series || '',
+                year: c.year || '',
+                price: c.price || '',
+                plateRarity: c.plateRarity || 'auto',
+                date: c.date || new Date().toLocaleDateString('fr-FR')
+              };
+              garage.unshift(carCopy);
+              addedCount += 1;
+            }
+            saveGarageSafely();
+            renderGarage();
+            syncNow(false);
+            alert(`${addedCount} voiture(s) importée(s) dans ton garage.`);
+          }
+        } catch (err) {
+          alert('Import impossible : ' + err.message);
+        } finally {
+          event.target.value = '';
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    function upsertFriend(friendObj) {
+      const targetHandle = (friendObj.fullHandle || '').toLowerCase();
+      if (profile && targetHandle === profile.fullHandle.toLowerCase()) return;
+
+      const existingIdx = friends.findIndex(
+        f => f.id === friendObj.id || (f.fullHandle || '').toLowerCase() === targetHandle
+      );
+      if (existingIdx >= 0) friends[existingIdx] = { ...friends[existingIdx], ...friendObj };
+      else friends.unshift(friendObj);
+      localStorage.setItem(FRIENDS_STORAGE, JSON.stringify(friends));
+      renderLeaderboard();
+    }
+
+    async function addFriendFromInput() {
+      const raw = document.getElementById('friend-code-input').value.trim();
+      const fb = document.getElementById('friend-feedback');
+      fb.classList.remove('hidden');
+
+      const handleMatch = raw.match(/^@?([a-zA-Z0-9_]{3,16})#(\d{4})$/);
+      if (!handleMatch) {
+        fb.className = 'text-xs text-rose-400';
+        fb.textContent = '⚠️ Entre un pseudonyme au format @pseudo#1234.';
+        return;
+      }
+
+      const fullHandle = formatFullHandle(handleMatch[1].toLowerCase(), handleMatch[2]);
+      if (profile && fullHandle.toLowerCase() === profile.fullHandle.toLowerCase()) {
+        fb.className = 'text-xs text-rose-400';
+        fb.textContent = '⚠️ Tu ne peux pas ajouter ton propre @pseudo.';
+        return;
+      }
+
+      if (friends.some(f => (f.fullHandle || '').toLowerCase() === fullHandle.toLowerCase())) {
+        fb.className = 'text-xs text-amber-300';
+        fb.textContent = `ℹ️ ${fullHandle} est déjà dans ta liste d'amis.`;
+        return;
+      }
+
+      upsertFriend({
+        id: fullHandle.toLowerCase(),
+        fullHandle,
+        isPublic: true,
+        cars: []
+      });
+
+      document.getElementById('friend-code-input').value = '';
+      fb.className = 'text-xs text-emerald-400 font-semibold';
+      fb.textContent = `✅ ${fullHandle} ajouté ! Synchronisation en cours...`;
+
+      if (isSyncConfigured()) {
+        await fetchFriendsFromCloud();
+        connectRealtimeSocket();
+      }
+    }
+
+    function renderLeaderboard() {
+      const myStats = computeGarageStats(garage);
+      const myHandle = profile && profile.fullHandle ? profile.fullHandle : '@moi#0000';
+      const entries = [
+        {
+          id: (profile && profile.id) || 'me',
+          fullHandle: myHandle + ' (Toi)',
+          isPublic: profile ? profile.isPublic : true,
+          cars: garage,
+          isMe: true,
+          ...myStats
+        },
+        ...friends.map(f => {
+          const visibleCars = f.isPublic === false ? [] : (f.cars || []);
+          const stats = computeGarageStats(visibleCars);
+          return {
+            ...f,
+            cars: visibleCars,
+            isMe: false,
+            ...stats
+          };
+        })
+      ];
+
+      entries.sort((a, b) => {
+        if (b.totalScore !== a.totalScore) return b.totalScore - a.totalScore;
+        if (b.rarePlates !== a.rarePlates) return b.rarePlates - a.rarePlates;
+        return b.highestTierRank - a.highestTierRank;
+      });
+
+      const list = document.getElementById('leaderboard-list');
+      list.innerHTML = entries.map((entry, idx) => {
+        const medal = idx === 0 ? '🥇' : idx === 1 ? '🥈' : idx === 2 ? '🥉' : `#${idx + 1}`;
+        const statusBadge = entry.isPublic === false
+          ? `<span class="text-[10px] px-2 py-0.5 rounded-full bg-rose-500/20 text-rose-300">🔒 Privé</span>`
+          : `<span class="text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300">🌍 Public</span>`;
+
+        return `
+          <div class="rounded-2xl bg-black/35 border border-white/10 p-3 flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2.5 min-w-0">
+              <span class="text-sm font-black w-6 text-center">${medal}</span>
+              <div class="min-w-0">
+                <div class="flex items-center gap-1.5">
+                  <span class="font-plate font-extrabold text-xs text-white truncate">${entry.fullHandle}</span>
+                  ${statusBadge}
+                </div>
+                <p class="text-[11px] text-zinc-400">
+                  ${entry.count} voiture(s) · ${entry.rarePlates} plaque(s) rare(s)
+                </p>
+              </div>
+            </div>
+
+            <div class="flex items-center gap-2.5 shrink-0">
+              <div class="text-right">
+                <div class="text-sm font-black text-amber-300">${entry.totalScore} pts</div>
+              </div>
+              ${!entry.isMe ? `
+                <button onclick="openFriendGarage('${entry.id}')" class="px-2.5 py-1.5 rounded-xl bg-pink-600/80 hover:bg-pink-600 text-[11px] font-bold text-white">
+                  Visiter
+                </button>
+              ` : ''}
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function openFriendGarage(friendId) {
+      const friend = friends.find(f => f.id === friendId);
+      if (!friend) return;
+      activeFriendGarageId = friendId;
+
+      const panel = document.getElementById('friend-garage-panel');
+      const title = document.getElementById('friend-garage-title');
+      const content = document.getElementById('friend-garage-content');
+      panel.classList.remove('hidden');
+      title.textContent = `${friend.fullHandle} ${friend.isPublic === false ? '(Privé)' : ''}`;
+
+      if (friend.isPublic === false) {
+        content.innerHTML = `<div class="rounded-2xl bg-rose-950/40 border border-rose-500/30 p-4 text-center text-xs text-rose-200">🔒 Ce garage est réglé en mode Privé.</div>`;
+        return;
+      }
+
+      if (!friend.cars || friend.cars.length === 0) {
+        content.innerHTML = `<div class="text-center py-6 text-xs text-zinc-500">Aucune voiture synchronisée pour ${friend.fullHandle}.</div>`;
+        return;
+      }
+
+      content.innerHTML = friend.cars.map(c => {
+        const evalRes = evaluateCarRarity(c);
+        const flagBadge = getPlateFlagBadge(c);
+        const photoHtml = c.image
+          ? `<img src="${c.image}" class="w-20 h-16 rounded-xl object-cover shrink-0 bg-black border border-white/10" />`
+          : `<div class="w-20 h-16 rounded-xl bg-white/5 border border-white/10 flex items-center justify-center text-lg shrink-0">🚘</div>`;
+        return `
+          <div class="rounded-2xl bg-black/40 border border-white/10 p-2.5 flex items-center justify-between gap-2.5">
+            <div class="flex items-center gap-2.5 min-w-0">
+              ${photoHtml}
+              <div class="min-w-0">
+                <div class="flex items-center gap-1.5">
+                  <span class="text-[10px] font-extrabold uppercase text-pink-400 truncate">${c.brand || ''}</span>
+                  <span class="text-[10px] font-black px-1.5 py-0.5 rounded shrink-0 ${evalRes.tier.color}">${evalRes.tier.name}</span>
+                </div>
+                <div class="font-extrabold text-sm text-white truncate">${c.model || ''} ${c.series ? `(${c.series})` : ''}</div>
+                <div class="flex items-center gap-1.5 mt-1">
+                  ${flagBadge}
+                  <span class="inline-block plate-box font-plate text-[11px] font-bold px-2 py-0.5 rounded">${c.plate || '—'}</span>
+                </div>
+              </div>
+            </div>
+            <div class="text-right shrink-0">
+              <div class="text-xs font-black text-amber-300">+${evalRes.score} pts</div>
+              <div class="text-[11px] text-emerald-400 font-semibold">${c.price || ''}</div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function closeFriendGarage() {
+      activeFriendGarageId = null;
+      document.getElementById('friend-garage-panel').classList.add('hidden');
+    }
+
+    // --- SCANNER & GARAGE ---
+    function openApiModal() {
+      document.getElementById('api-key-input').value = getActiveApiKey();
+      document.getElementById('api-test-msg').classList.add('hidden');
+      document.getElementById('api-modal').classList.remove('hidden');
+    }
+
+    function closeApiModal() {
+      document.getElementById('api-modal').classList.add('hidden');
+    }
+
+    function buildGeminiUrl(modelName, apiKey) {
+      const base = `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent`;
+      return apiKey.startsWith('AIza') ? `${base}?key=${encodeURIComponent(apiKey)}` : base;
+    }
+
+    function buildHeaders(apiKey) {
+      const headers = { 'Content-Type': 'application/json' };
+      if (!apiKey.startsWith('AIza')) headers['x-goog-api-key'] = apiKey;
+      return headers;
+    }
+
+    async function saveApiKey() {
+      const raw = document.getElementById('api-key-input').value.trim();
+      const msg = document.getElementById('api-test-msg');
+      msg.classList.remove('hidden');
+
+      if (!isValidKeyFormat(raw)) {
+        msg.className = 'text-xs text-rose-400';
+        msg.textContent = '⚠️ Colle une clé API valide.';
+        return;
+      }
+
+      localStorage.setItem(KEY_STORAGE, raw);
+      updateApiBadge();
+      msg.className = 'text-xs text-emerald-400 font-semibold';
+      msg.textContent = '✅ Clé enregistrée.';
+      setTimeout(() => {
+        closeApiModal();
+        if (currentPhotoBase64) analyzePhotoWithGemini(currentPhotoBase64);
+      }, 500);
+    }
+
+    function compressPhoto(file, maxW = 500, quality = 0.55) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          const img = new Image();
+          img.onload = () => {
+            const canvas = document.createElement('canvas');
+            let w = img.width;
+            let h = img.height;
+            if (w > maxW) {
+              h = Math.round((h * maxW) / w);
+              w = maxW;
+            }
+            canvas.width = w;
+            canvas.height = h;
+            canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+            resolve(canvas.toDataURL('image/jpeg', quality));
+          };
+          img.onerror = reject;
+          img.src = e.target.result;
+        };
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+    }
+
+    function saveGarageSafely() {
+      try {
+        localStorage.setItem(CARS_STORAGE, JSON.stringify(garage));
+        return true;
+      } catch (err) {
+        return false;
+      }
+    }
+
+    async function onSelectPhoto(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      countryOverrideManual = false;
+      currentPhotoBase64 = await compressPhoto(file);
+      document.getElementById('scan-preview').src = currentPhotoBase64;
+      document.getElementById('scan-card').classList.remove('hidden');
+      document.getElementById('scan-error').classList.add('hidden');
+      updateLivePlateFlag();
+      refreshLivePreview();
+      e.target.value = '';
+      await analyzePhotoWithGemini(currentPhotoBase64);
+    }
+
+    function retryScan() {
+      if (currentPhotoBase64) analyzePhotoWithGemini(currentPhotoBase64);
+    }
+
+    async function analyzePhotoWithGemini(dataUrl) {
+      const apiKey = getActiveApiKey();
+      const loader = document.getElementById('scan-loader');
+      const errBox = document.getElementById('scan-error');
+      const errText = document.getElementById('scan-error-text');
+
+      if (!isValidKeyFormat(apiKey)) {
+        errBox.classList.remove('hidden');
+        errText.textContent = 'Aucune clé API enregistrée.';
+        return;
+      }
+
+      loader.classList.remove('hidden');
+      errBox.classList.add('hidden');
+
+      const base64Data = dataUrl.split(',')[1];
+      const prompt = `Tu es un expert en lecture de plaques d'immatriculation marocaines (et internationales).
+Observe attentivement la plaque sur l'image en inspectant chaque chiffre et chaque lettre arabe séparément :
+- Sur une plaque marocaine classique :
+  1. "ma_left" : numéro de série à gauche (1 à 5 chiffres, ex: 34000).
+  2. "ma_letter" : la SEULE lettre arabe au centre (ex: أ, ب, ج, د, هـ, و, ط, ك, م, ن, ي). Ne confonds pas ب / ت / ث / ن / ي, ni د / ذ / و / ر, ni هـ / ح / ج. Si la lettre est floue ou incertaine, laisse "".
+  3. "ma_right" : code préfecture/province à droite (1 à 2 chiffres, ex: 15, 26, 6, 1).
+- "country_code" : code ISO2 du pays de la plaque si identifiable (MA, FR, DE, ES, GB, BE, IT, CH, AE, US), sinon "MA".
+
+Réponds UNIQUEMENT avec un objet JSON valide (sans markdown) :
+{
+  "ma_left": "chiffres de gauche uniquement",
+  "ma_letter": "lettre arabe centrale exacte ou vide",
+  "ma_right": "chiffres de droite uniquement",
+  "plate": "plaque complète (format '34000 | ب | 15' ou plaque lisible, sinon vide)",
+  "country_code": "MA",
+  "brand": "marque de la voiture",
+  "model": "modèle exact",
+  "series": "série, code châssis ou génération",
+  "year": "année ou période estimée",
+  "price_dh": "fourchette de prix estimée au Maroc en Dirhams (ex: 420 000 – 650 000 DH)"
+}`;
+
+      const modelsToTry = ['gemini-3.5-flash-lite'];
+      const errors = [];
+
+      for (const modelName of modelsToTry) {
+        try {
+          const response = await fetch(buildGeminiUrl(modelName, apiKey), {
+            method: 'POST',
+            headers: buildHeaders(apiKey),
+            body: JSON.stringify({
+              contents: [{
+                parts: [
+                  { text: prompt },
+                  { inline_data: { mime_type: 'image/jpeg', data: base64Data } }
+                ]
+              }]
+            })
+          });
+
+          const result = await response.json();
+          if (!response.ok) {
+            errors.push(`${modelName} (${response.status}): ${result.error?.message || 'Erreur API'}`);
+            continue;
+          }
+
+          const rawText = result.candidates?.[0]?.content?.parts?.[0]?.text || '';
+          const cleaned = rawText.replace(/```json|```/gi, '').trim();
+          const parsed = JSON.parse(cleaned);
+
+          const builtMaPlate = formatMoroccanPlate(parsed.ma_left, parsed.ma_letter, parsed.ma_right);
+          const finalPlate = builtMaPlate || (parsed.plate || '').trim();
+
+          if (finalPlate) document.getElementById('f-plate').value = finalPlate;
+          if (!countryOverrideManual && parsed.country_code && COUNTRY_META[parsed.country_code.toUpperCase()]) {
+            document.getElementById('f-country').value = parsed.country_code.toUpperCase();
+            countryOverrideManual = true;
+          }
+          if (parsed.brand) document.getElementById('f-brand').value = parsed.brand;
+          if (parsed.model) document.getElementById('f-model').value = parsed.model;
+          if (parsed.series) document.getElementById('f-series').value = parsed.series;
+          if (parsed.year) document.getElementById('f-year').value = parsed.year;
+          if (parsed.price_dh) document.getElementById('f-price').value = parsed.price_dh;
+
+          updateLivePlateFlag();
+          refreshLivePreview();
+          loader.classList.add('hidden');
+          return;
+        } catch (err) {
+          errors.push(`${modelName}: ${err.message}`);
+        }
+      }
+
+      loader.classList.add('hidden');
+      errBox.classList.remove('hidden');
+      errText.textContent = `Échec du scan — ${errors.join(' | ')}`;
+    }
+
+    function insertLetter(letter) {
+      const input = document.getElementById('f-plate');
+      const current = input.value.trim();
+      if (!current) {
+        input.value = `${letter} | `;
+      } else if (/\|\s*[\u0621-\u064A\u0660-\u0669]+\s*\|/.test(current)) {
+        input.value = current.replace(/\|\s*[\u0621-\u064A\u0660-\u0669]+\s*\|/, `| ${letter} |`);
+      } else {
+        input.value = `${current} | ${letter} | `;
+      }
+      updateLivePlateFlag();
+      refreshLivePreview();
+      input.focus();
+    }
+
+    function resetScan() {
+      currentPhotoBase64 = '';
+      countryOverrideManual = false;
+      document.getElementById('scan-card').classList.add('hidden');
+      document.getElementById('f-plate').value = '';
+      document.getElementById('f-country').value = 'AUTO';
+      document.getElementById('f-brand').value = '';
+      document.getElementById('f-model').value = '';
+      document.getElementById('f-series').value = '';
+      document.getElementById('f-year').value = '';
+      document.getElementById('f-price').value = '';
+      document.getElementById('f-plate-rarity').value = 'auto';
+      updateLivePlateFlag();
+      refreshLivePreview();
+    }
+
+    async function saveVehicle(e) {
+      e.preventDefault();
+      const plateVal = document.getElementById('f-plate').value.trim().toUpperCase();
+      const selectedCountry = document.getElementById('f-country').value;
+      const resolvedCountry = detectPlateCountry(plateVal, selectedCountry !== 'AUTO' ? selectedCountry : '');
+
+      const newCar = {
+        id: Date.now().toString(),
+        image: currentPhotoBase64,
+        plate: plateVal,
+        country: resolvedCountry,
+        brand: document.getElementById('f-brand').value.trim(),
+        model: document.getElementById('f-model').value.trim(),
+        series: document.getElementById('f-series').value.trim(),
+        year: document.getElementById('f-year').value.trim(),
+        price: document.getElementById('f-price').value.trim(),
+        plateRarity: document.getElementById('f-plate-rarity').value,
+        date: new Date().toLocaleDateString('fr-FR')
+      };
+
+      garage.unshift(newCar);
+
+      if (!saveGarageSafely()) {
+        const lighterImg = await makeThumbnail(currentPhotoBase64, 320, 0.4);
+        newCar.image = lighterImg;
+
+        if (!saveGarageSafely()) {
+          for (let i = 1; i < garage.length; i++) {
+            if (garage[i].image && garage[i].image.length > 25000) {
+              garage[i].image = await makeThumbnail(garage[i].image, 260, 0.35);
+            }
+          }
+
+          if (!saveGarageSafely()) {
+            newCar.image = '';
+            if (!saveGarageSafely()) {
+              garage.shift();
+              alert('⚠️ Stockage du navigateur saturé. Exporte ton garage en JSON depuis l’onglet Garage pour libérer de la place.');
+              return;
+            }
+            alert('ℹ️ Photo trop lourde pour le stockage : la voiture a bien été enregistrée sans sa photo.');
+          }
+        }
+      }
+
+      resetScan();
+      switchTab('garage');
+      syncNow(false);
+    }
+
+    function deleteVehicle(id) {
+      if (!confirm('Supprimer cette voiture ?')) return;
+      garage = garage.filter(c => c.id !== id);
+      saveGarageSafely();
+      renderGarage();
+      syncNow(false);
+    }
+
+    function renderGarage() {
+      const stats = computeGarageStats(garage);
+      document.getElementById('header-score').textContent = stats.totalScore;
+      document.getElementById('garage-score').textContent = stats.totalScore;
+      document.getElementById('garage-count').textContent = stats.count;
+      document.getElementById('garage-rare-plates').textContent = stats.rarePlates;
+
+      const rankPill = document.getElementById('profile-rank-pill');
+      if (stats.totalScore >= 800) rankPill.textContent = 'Kingpin';
+      else if (stats.totalScore >= 350) rankPill.textContent = 'Collector';
+      else if (stats.totalScore >= 120) rankPill.textContent = 'Spotter';
+      else rankPill.textContent = 'Rookie';
+
+      const q = document.getElementById('search-garage').value.toLowerCase();
+      const list = document.getElementById('garage-list');
+      const filtered = garage.filter(c =>
+        !q || c.brand.toLowerCase().includes(q) || c.model.toLowerCase().includes(q) || c.plate.toLowerCase().includes(q)
+      );
+
+      if (filtered.length === 0) {
+        list.innerHTML = `<div class="text-center py-10 text-xs text-zinc-500">Aucune voiture enregistrée pour le moment.</div>`;
+        return;
+      }
+
+      list.innerHTML = filtered.map(c => {
+        const evalRes = evaluateCarRarity(c);
+        const flagBadge = getPlateFlagBadge(c);
+        return `
+          <div class="rounded-2xl bg-[#120e1d] border border-white/10 overflow-hidden flex gap-3 p-2.5">
+            <img src="${c.image}" class="w-28 h-24 rounded-xl object-cover shrink-0 bg-black" />
+            <div class="flex-1 min-w-0 flex flex-col justify-between">
+              <div>
+                <div class="flex items-center justify-between gap-1">
+                  <div class="flex items-center gap-1.5 min-w-0">
+                    <span class="text-[10px] font-extrabold uppercase text-pink-400 truncate">${c.brand}</span>
+                    <span class="text-[10px] font-black px-1.5 py-0.5 rounded shrink-0 ${evalRes.tier.color}">${evalRes.tier.name}</span>
+                  </div>
+                  <button onclick="deleteVehicle('${c.id}')" class="text-[11px] text-zinc-500 hover:text-rose-400 shrink-0">✕</button>
+                </div>
+                <h3 class="font-extrabold text-sm text-white truncate">${c.model} ${c.series ? `<span class="text-zinc-400 font-normal">(${c.series})</span>` : ''}</h3>
+                <div class="flex items-center gap-1.5 mt-1">
+                  ${flagBadge}
+                  <span class="inline-block plate-box font-plate text-[11px] font-bold px-2 py-0.5 rounded">${c.plate}</span>
+                  <span class="text-[11px] font-black text-amber-300">+${evalRes.score} pts</span>
+                </div>
+              </div>
+              <div class="flex items-center justify-between text-[11px] mt-1.5">
+                <span class="text-emerald-400 font-bold truncate">${c.price || ''}</span>
+                <span class="text-zinc-500 shrink-0">${c.year || c.date}</span>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      renderLeaderboard();
+    }
+
+    function switchTab(tab) {
+      document.getElementById('tab-scanner').classList.toggle('hidden', tab !== 'scanner');
+      document.getElementById('tab-garage').classList.toggle('hidden', tab !== 'garage');
+      document.getElementById('tab-friends').classList.toggle('hidden', tab !== 'friends');
+
+      document.getElementById('nav-scanner').className = `py-3 flex flex-col items-center gap-1 font-bold text-xs ${tab === 'scanner' ? 'text-pink-500' : 'text-zinc-400'}`;
+      document.getElementById('nav-garage').className = `py-3 flex flex-col items-center gap-1 font-bold text-xs ${tab === 'garage' ? 'text-pink-500' : 'text-zinc-400'}`;
+      document.getElementById('nav-friends').className = `py-3 flex flex-col items-center gap-1 font-bold text-xs ${tab === 'friends' ? 'text-pink-500' : 'text-zinc-400'}`;
+
+      if (tab === 'garage') renderGarage();
+      if (tab === 'friends') {
+        renderLeaderboard();
+        fetchFriendsFromCloud();
+      }
+    }
+
+    initApiKeyFromUrlOrDefault();
+    updateApiBadge();
+    ensureProfileInitialized();
+    updateLivePlateFlag();
+    renderGarage();
+    if (isSyncConfigured()) {
+      connectRealtimeSocket();
+      syncNow(false);
+    } else {
+      setSyncIndicator('local', 'Mode local');
+    }
+  </script>
+</body>
+</html>
